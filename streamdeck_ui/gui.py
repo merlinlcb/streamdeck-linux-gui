@@ -5,10 +5,10 @@ import signal
 import sys
 import time
 from functools import partial
+from importlib import metadata as importlib_metadata
 from subprocess import Popen  # nosec - Need to allow users to specify arbitrary commands
 from typing import Dict, Optional
 
-import pkg_resources
 from PySide6 import QtWidgets
 from PySide6.QtCore import QMimeData, QSignalBlocker, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QDesktopServices, QDrag, QIcon, QPalette
@@ -704,9 +704,8 @@ class MainWindow(QMainWindow):
         dependencies = ("streamdeck", "pyside6", "pillow", "pynput")
         for dep in dependencies:
             try:
-                dist = pkg_resources.get_distribution(dep)
-                body.append("{} {}".format(dep, dist.version))
-            except pkg_resources.DistributionNotFound:
+                body.append("{} {}".format(dep, importlib_metadata.version(dep)))
+            except importlib_metadata.PackageNotFoundError:
                 pass
         QtWidgets.QMessageBox.about(self, title, "\n".join(body))
 
@@ -984,8 +983,8 @@ def start(_exit: bool = False) -> None:
         show_ui = False
 
     try:
-        version = pkg_resources.get_distribution("streamdeck-linux-gui").version
-    except pkg_resources.DistributionNotFound:
+        version = importlib_metadata.version("streamdeck-linux-gui")
+    except importlib_metadata.PackageNotFoundError:
         version = "devel"
 
     try:
