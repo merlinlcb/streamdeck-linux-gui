@@ -2,7 +2,7 @@ import itertools
 import os
 from fractions import Fraction
 from io import BytesIO
-from typing import Callable, Tuple
+from typing import Callable, Optional, Tuple
 
 import cairosvg
 import filetype
@@ -26,6 +26,7 @@ class ImageFilter(Filter):
         frame_duration = []
         frame_hash = []
 
+        image: Image.Image
         try:
             kind = filetype.guess(self.file)
             if kind is None:
@@ -69,14 +70,14 @@ class ImageFilter(Filter):
         self.frames = []
         for frame, milliseconds, hashcode in zip(frames, frame_duration, frame_hash):
             frame = frame.copy()
-            frame.thumbnail(size, Image.LANCZOS)
+            frame.thumbnail(size, Image.Resampling.LANCZOS)
             self.frames.append((frame, milliseconds, hashcode))
 
         self.frame_cycle = itertools.cycle(self.frames)
         self.current_frame = next(self.frame_cycle)
         self.frame_time = Fraction()
 
-    def transform(self, get_input: Callable[[], Image.Image], get_output: Callable[[int], Image.Image], input_changed: bool, time: Fraction) -> Tuple[Image.Image, int]:
+    def transform(self, get_input: Callable[[], Image.Image], get_output: Callable[[int], Optional[Image.Image]], input_changed: bool, time: Fraction) -> Tuple[Optional[Image.Image], int]:
         """
         The transformation returns the loaded image, ando overwrites whatever came before.
         """
