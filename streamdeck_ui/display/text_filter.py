@@ -1,5 +1,5 @@
 from fractions import Fraction
-from typing import Callable, Tuple
+from typing import Callable, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -7,10 +7,18 @@ from streamdeck_ui.display.filter import Filter
 
 
 class TextFilter(Filter):
-    font_blur: ImageFilter.Kernel = None
+    # fmt: off
+    kernel = [
+        0, 1, 2, 1, 0,
+        1, 2, 4, 2, 1,
+        2, 4, 8, 4, 1,
+        1, 2, 4, 2, 1,
+        0, 1, 2, 1, 0]
+    # fmt: on
     # Static instance - no need to create one per Filter instance
+    font_blur: ImageFilter.Kernel = ImageFilter.Kernel((5, 5), kernel, scale=0.1 * sum(kernel))
 
-    image: Image
+    image: Image.Image
 
     def __init__(self, text: str, font: str, font_size: int, font_color: str, vertical_align: str, horizontal_align: str):
         super(TextFilter, self).__init__()
@@ -19,18 +27,8 @@ class TextFilter(Filter):
         self.horizontal_align = horizontal_align
         self.font_color = font_color
         self.true_font = ImageFont.truetype(font, font_size)
-        # fmt: off
-        kernel = [
-            0, 1, 2, 1, 0,
-            1, 2, 4, 2, 1,
-            2, 4, 8, 4, 1,
-            1, 2, 4, 2, 1,
-            0, 1, 2, 1, 0]
-        # fmt: on
-        TextFilter.font_blur = ImageFilter.Kernel((5, 5), kernel, scale=0.1 * sum(kernel))
         self.offset = 0.0
         self.offset_direction = 1
-        self.image = None
 
         # Hashcode should be created for anything that makes this frame unique
         self.hashcode = hash((self.__class__, text, font, font_size, font_color, vertical_align, horizontal_align))
@@ -53,6 +51,7 @@ class TextFilter(Filter):
 
         gap = (size[1] - 5 * label_h) // 4
 
+        label_y: float
         if self.vertical_align == "top":
             label_y = 0
         elif self.vertical_align == "middle-top":
@@ -65,6 +64,7 @@ class TextFilter(Filter):
             label_y = size[1] - label_h
             # Default or "bottom"
 
+        label_x: float
         if self.horizontal_align == "left":
             label_x = 0
         elif self.horizontal_align == "right":
@@ -82,7 +82,7 @@ class TextFilter(Filter):
         foreground_draw = ImageDraw.Draw(self.image)
         foreground_draw.multiline_text(label_pos, text=self.text, font=self.true_font, fill=self.font_color, align=self.horizontal_align)
 
-    def transform(self, get_input: Callable[[], Image.Image], get_output: Callable[[int], Image.Image], input_changed: bool, time: Fraction) -> Tuple[Image.Image, int]:
+    def transform(self, get_input: Callable[[], Image.Image], get_output: Callable[[int], Optional[Image.Image]], input_changed: bool, time: Fraction) -> Tuple[Optional[Image.Image], int]:
         """
         The transformation returns the loaded image, ando overwrites whatever came before.
         """

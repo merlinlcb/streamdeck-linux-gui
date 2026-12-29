@@ -14,10 +14,10 @@ packages = [
 [tool.poetry.dependencies]
 python = ">=3.11,<3.12"
 streamdeck = "^0.9.3"
-pillow = "^9.4.0"
+pillow = "^13.0.0"
 pynput = "^1.7.6"
 pyside6 = "^6.4.2"
-CairoSVG = "^2.5.2"
+CairoSVG = "^2.9.1"
 filetype = "^1.0.10"
 python-xlib = "^0.33"
 
